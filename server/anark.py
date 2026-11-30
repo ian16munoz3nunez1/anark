@@ -56,7 +56,7 @@ class Anark:
         size = struct.calcsize('Q')
 
         while len(data) < size:
-            data = self.conn.recv(self.chunk)
+            data += self.conn.recv(self.chunk)
 
         data_size = data[:size]
         data = data[size:]
@@ -80,8 +80,13 @@ class Anark:
 
             else:
                 self.conn.send(request.encode('utf-8'))
-                response = self.recv_data()
-                print(response)
+
+                while True:
+                    response = self.recv_data()
+                    print(response)
+
+                    if len(response) < self.chunk:
+                        break
 
         self.disconnect()
 
