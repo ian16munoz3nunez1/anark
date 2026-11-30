@@ -2,6 +2,8 @@ import socket
 import pickle
 import struct
 import re
+import platform
+import os
 
 
 class Anark:
@@ -15,6 +17,7 @@ class Anark:
         self.chunk = chunk if chunk is not None else 1024
 
         self.ip = ""
+        self.system = platform.system().lower()
 
     def connect(self) -> int:
         try:
@@ -80,6 +83,13 @@ class Anark:
 
             if request in ("q", "quit", "exit"):
                 break
+
+            elif request in ("clear", "cls", "clc"):
+                if self.system == "linux":
+                    os.system("clear")
+
+                if self.system == "windows":
+                    os.system("cls")
 
             elif re.match(r"^cd\s*[\w\d\W]+$", request):
                 self.conn.send(request.encode('utf-8'))
