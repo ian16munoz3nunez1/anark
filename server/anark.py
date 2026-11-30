@@ -28,6 +28,8 @@ class Anark:
             self.sock.listen(1)
 
             self.conn, addr = self.sock.accept()
+            self.conn.settimeout(3.0)
+
             if self.allowed == "*" or addr[0] in self.allowed:
                 print(f"Successfully connected to {addr[0]}")
                 self.ip = addr[0]
@@ -92,8 +94,14 @@ class Anark:
                     os.system("cls")
 
             elif re.match(r"^cd\s*[\w\d\W]+$", request):
-                self.conn.send(request.encode('utf-8'))
-                path = self.conn.recv(self.chunk).decode('utf-8')
+                try:
+                    self.conn.send(request.encode('utf-8'))
+                    path = self.conn.recv(self.chunk).decode('utf-8')
+
+                except socket.timeout:
+                    print("Connection timed out")
+                    break
+
                 if path[0] == "0":
                     directory = path[1:]
 
@@ -101,7 +109,12 @@ class Anark:
                     print(path[1:])
 
             else:
-                self.conn.send(request.encode('utf-8'))
+                try:
+                    self.conn.send(request.encode('utf-8'))
+
+                except socket.timeout:
+                    print("Connection timed out")
+                    break
 
                 while True:
                     response = self.recv_data()
