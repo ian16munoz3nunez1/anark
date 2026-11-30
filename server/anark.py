@@ -76,6 +76,35 @@ class Anark:
 
         return response
 
+    def recv_file(self, dst: str):
+        size, packages = map(int, self.conn.recv(self.chunk).decode('utf-8').split('-'))
+
+        if size == 0:
+            return
+
+        print(f"Estimated packages: {packages}")
+
+        with open(dst, 'wb') as file:
+            self.conn.send(b"0")
+
+            i = 1
+            while True:
+                try:
+                    response = self.recv_data()
+                    file.write(response)
+
+                    print(f"Package received: {i}", end='\r')
+                    if len(response) < self.chunk:
+                        self.conn.send(b"1")
+                        break
+                    else:
+                        self.conn.send(b"0")
+
+                    i += 1
+
+                except:
+                    break
+
     def shell(self):
         user, directory = self.conn.recv(self.chunk).decode('utf-8').split('-')
 
@@ -107,6 +136,13 @@ class Anark:
 
                 else:
                     print(path[1:])
+
+            elif re.match(r'^get\s+(".*?"|\S+)\s+(".*?"|\S+)', request):
+                match = re.match(r'^get\s+(".*?"|\S+)\s+(".*?"|\S+)', request)
+                dst = match.group(2).lstrip('"').rstrip('"')
+
+                self.conn.send(request.encode('utf-8'))
+                self.recv_file(dst)
 
             else:
                 try:
