@@ -1,6 +1,7 @@
 import socket
 import pickle
 import struct
+import re
 
 
 class Anark:
@@ -13,6 +14,8 @@ class Anark:
         self.allowed = allowed if allowed is not None else "*"
         self.chunk = chunk if chunk is not None else 1024
 
+        self.ip = ""
+
     def connect(self) -> int:
         try:
             self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -22,12 +25,9 @@ class Anark:
             self.sock.listen(1)
 
             self.conn, addr = self.sock.accept()
-            if self.allowed == "*":
+            if self.allowed == "*" or addr[0] in self.allowed:
                 print(f"Successfully connected to {addr[0]}")
-                return 0
-
-            elif addr[0] in self.allowed:
-                print(f"Successfully connected to {addr[0]}")
+                self.ip = addr[0]
                 return 0
 
             else:
@@ -72,11 +72,23 @@ class Anark:
         return response
 
     def shell(self):
-        while True:
-            request = input("> ").lstrip().rstrip()
+        user, directory = self.conn.recv(self.chunk).decode('utf-8').split('-')
 
-            if request == "q":
+        while True:
+            request = input(f"{user}@{self.ip}:{directory}> ")\
+                .lstrip().rstrip()
+
+            if request in ("q", "quit", "exit"):
                 break
+
+            elif re.match(r"^cd\s*[\w\d\W]+$", request):
+                self.conn.send(request.encode('utf-8'))
+                path = self.conn.recv(self.chunk).decode('utf-8')
+                if path[0] == "0":
+                    directory = path[1:]
+
+                else:
+                    print(path[1:])
 
             else:
                 self.conn.send(request.encode('utf-8'))
