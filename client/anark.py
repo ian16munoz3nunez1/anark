@@ -47,13 +47,13 @@ class Anark:
             packages = math.ceil(size/self.chunk)
             self.sock.send(f"{size}-{packages}".encode('utf-8'))
 
-            self.sock.recv(2)
+            self.sock.recv(1)
             with open(src, 'rb') as file:
                 while True:
                     response = file.read(self.chunk)
                     self.send_data(response)
 
-                    state = self.sock.recv(2).decode('utf-8')
+                    state = self.sock.recv(1).decode('utf-8')
                     if state == "1":
                         break
             file.close()
@@ -92,8 +92,8 @@ class Anark:
                     self.sock.send(f"1Path \"{path}\" not found"
                                    .encode('utf-8'))
 
-            elif re.match(r'^get\s+(".*?"|\S+)\s+(".*?"|\S+)', request):
-                match = re.match(r'^get\s+(".*?"|\S+)\s+(".*?"|\S+)', request)
+            elif re.match(r'^get\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request):
+                match = re.match(r'^get\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request)
                 src = match.group(1).lstrip('"').rstrip('"')
                 self.send_file(src)
 
@@ -102,6 +102,11 @@ class Anark:
                             stderr=PIPE)
                 stdout = out.stdout.read() + out.stderr.read()
                 stdout = stdout.decode('utf-8')
+
+                if len(stdout) == 0:
+                    self.sock.send(b"1")
+                else:
+                    self.sock.send(b"0")
 
                 i = 0
                 while i < len(stdout):

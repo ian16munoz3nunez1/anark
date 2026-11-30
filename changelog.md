@@ -1,3 +1,14 @@
+# [1.2.0] - 2026-08-30
+
+- `recv_file` method added to server file to receive the file
+  data and write it in a file
+
+- `send_file` method added to client file to read data from a
+  file and send it through the TCP connection
+
+- regex used to capture the command and arguments using
+  command `get <src_file> <dst_file>`
+
 # [1.1.0] - 2026-08-12
 
 - Option enabled to send commands and receive their output
@@ -5,10 +16,10 @@
 - New libraries imported: pickle, struct and subprocess
 
 - The `recv_data` method was added to server file to receive
-the command's data stdout from the client
+  the command's data stdout from the client
 
 - The `send_data` method was added to client file to send
-the stdout of the requested command
+  the stdout of the requested command
 
 - Message sending feature removed
 

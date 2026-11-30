@@ -137,9 +137,13 @@ class Anark:
                 else:
                     print(path[1:])
 
-            elif re.match(r'^get\s+(".*?"|\S+)\s+(".*?"|\S+)', request):
-                match = re.match(r'^get\s+(".*?"|\S+)\s+(".*?"|\S+)', request)
-                dst = match.group(2).lstrip('"').rstrip('"')
+            elif re.match(r'^get\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request):
+                match = re.match(r'^get\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request)
+
+                if match.groups()[1] is None:
+                    dst = match.group(1).lstrip('"').rstrip('"')
+                else:
+                    dst = match.group(2).lstrip('"').rstrip('"')
 
                 self.conn.send(request.encode('utf-8'))
                 self.recv_file(dst)
@@ -151,6 +155,12 @@ class Anark:
                 except socket.timeout:
                     print("Connection timed out")
                     break
+
+                status = self.conn.recv(1).decode('utf-8')
+                if status == "0":
+                    pass
+                else:
+                    continue
 
                 while True:
                     response = self.recv_data()

@@ -4,9 +4,19 @@ TCP multifunction connection program
 
 # Features
 
+## File sending
+
+In version v1.2.0 and above the file sending feature is
+available to send files from client to server using the
+command as follows
+
+```
+get <src_file> <dst_file>
+```
+
 ## Command requests
 
-In version v1.1.0 and above the comand request option
+In version v1.1.0 and above the command request option
 is available to send commands to client and receive their
 stdout.
 
