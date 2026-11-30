@@ -1,4 +1,6 @@
 import socket
+import pickle
+import struct
 
 
 class Anark:
@@ -49,14 +51,37 @@ class Anark:
     def kill(self):
         self.sock.close()
 
+    def recv_data(self):
+        data = b''
+        size = struct.calcsize('Q')
+
+        while len(data) < size:
+            data = self.conn.recv(self.chunk)
+
+        data_size = data[:size]
+        data = data[size:]
+        byte_size = struct.unpack('Q', data_size)[0]
+
+        while len(data) < byte_size:
+            data += self.conn.recv(self.chunk)
+
+        response = data[:byte_size]
+        data = data[byte_size:]
+        response = pickle.loads(response)
+
+        return response
+
     def shell(self):
         while True:
-            msg = input("> ")
+            request = input("> ").lstrip().rstrip()
 
-            if msg == "q":
+            if request == "q":
                 break
+
             else:
-                self.conn.send(msg.encode('utf-8'))
+                self.conn.send(request.encode('utf-8'))
+                response = self.recv_data()
+                print(response)
 
         self.disconnect()
 
