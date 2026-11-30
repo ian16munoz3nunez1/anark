@@ -59,11 +59,17 @@ class Anark:
             elif re.match(r"^cd\s*[\w\d\W]+$", request):
                 path = re.match(r"^cd\s*([\w\d\W]+)$", request).group(1)
                 if os.path.isdir(path):
-                    os.chdir(path)
-                    self.sock.send(f"0{os.getcwd()}".encode('utf-8'))
+                    try:
+                        os.chdir(path)
+                        self.sock.send(f"0{os.getcwd()}".encode('utf-8'))
+
+                    except Exception as e:
+                        self.sock.send(f"1Error changing path: {e}"
+                                       .encode('utf-8'))
 
                 else:
-                    self.sock.send(f"1Path \"{path}\" not found".encode('utf-8'))
+                    self.sock.send(f"1Path \"{path}\" not found"
+                                   .encode('utf-8'))
 
             else:
                 out = Popen(request, shell=PIPE, stdin=PIPE, stdout=PIPE,
