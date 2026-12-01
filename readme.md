@@ -4,6 +4,16 @@ TCP multifunction connection program
 
 # Features
 
+## Image viewing
+
+For version v1.4.0 and above the remote image viewing
+featue is available to view remotely images from the
+client side using the following command
+
+```
+img -i <img_filename>
+```
+
 ## File sending to client
 
 In version v1.3.0 and above the file sending feature is

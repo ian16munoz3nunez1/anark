@@ -1,3 +1,10 @@
+# [1.4.0] - 2026-10-02
+
+## Added
+
+- `view_img` method added to client and server to view an
+  image remotely using the command `img -i <img_filename>`
+
 # [1.3.0] - 2026-09-28
 
 ## Added

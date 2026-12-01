@@ -5,6 +5,9 @@ import re
 import platform
 import os
 import math
+import numpy as np
+import cv2 as cv
+import tkinter as tk
 
 
 class Anark:
@@ -19,6 +22,12 @@ class Anark:
 
         self.ip = ""
         self.system = platform.system().lower()
+
+        root = tk.Tk()
+        root.withdraw()
+        self.screen_width = root.winfo_screenwidth()
+        self.screen_height = root.winfo_screenheight()
+        root.destroy()
 
     def connect(self) -> int:
         try:
@@ -140,6 +149,41 @@ class Anark:
         else:
             print(f"File \"{src}\" not found")
 
+    def view_img(self, request: str, user: str):
+        match = re.search(r'-i\s*("[^"]+"|\S+)\s*', request)
+        try:
+            title = match.group(1).lstrip('"').rstrip('"')
+
+            self.conn.send(request.encode('utf-8'))
+            status = int(self.conn.recv(1).decode('utf-8'))
+
+        except Exception:
+            return
+
+        if status != 0:
+            print("File not found or file is not an image")
+            return
+
+        try:
+            info = self.recv_data()
+            matrix = np.frombuffer(info, dtype=np.uint8)
+            img = cv.imdecode(matrix, -1)
+            height, width = img.shape[:2]
+
+            scale = min((self.screen_width-200)/width, (self.screen_height-200)/height)
+            img = cv.resize(img, None, fx=scale, fy=scale)
+
+        except Exception as e:
+            print(f"Unable to show image: {e}")
+            return
+
+        title = f"{user}@{self.ip}:{title}"
+        cv.imshow(title, img)
+        while True:
+            if cv.waitKey(1) == 27:
+                break
+        cv.destroyAllWindows()
+
     def shell(self):
         user, directory = self.conn.recv(self.chunk).decode('utf-8').split('-')
 
@@ -189,6 +233,9 @@ class Anark:
                 src = match.group(1).lstrip('"').rstrip('"')
                 self.conn.send(request.encode('utf-8'))
                 self.send_file(src)
+
+            elif re.match(r'^img', request):
+                self.view_img(request, user)
 
             else:
                 try:

