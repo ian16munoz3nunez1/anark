@@ -4,6 +4,16 @@ TCP multifunction connection program
 
 # Features
 
+## File sending to client
+
+In version v1.3.0 and above the file sending feature is
+available to send files from server to client using the
+command as follows
+
+```
+put <src_file> <dst_file>
+```
+
 ## File sending
 
 In version v1.2.0 and above the file sending feature is

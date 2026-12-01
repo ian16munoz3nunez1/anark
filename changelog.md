@@ -1,3 +1,16 @@
+# [1.3.0] - 2026-09-28
+
+## Added
+
+- `recv_file` method added to client file to receive the file
+  data and write it in a client side file
+
+- `send_file` method added to server file to read data from a
+  file and send it through the TCP connection to the client
+
+- regex used to capture the command and arguments using
+  command `put <src_file> <dst_file>`
+
 # [1.2.0] - 2026-08-30
 
 - `recv_file` method added to server file to receive the file

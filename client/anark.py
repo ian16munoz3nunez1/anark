@@ -39,7 +39,27 @@ class Anark:
     def send_data(self, data: str):
         data = pickle.dumps(data)
         data = struct.pack('Q', len(data)) + data
-        self.sock.send(data)
+        self.sock.sendall(data)
+
+    def recv_data(self):
+        data = b''
+        size = struct.calcsize('Q')
+
+        while len(data) < size:
+            data += self.sock.recv(self.chunk)
+
+        data_size = data[:size]
+        data = data[size:]
+        byte_size = struct.unpack('Q', data_size)[0]
+
+        while len(data) < byte_size:
+            data += self.sock.recv(self.chunk)
+
+        response = data[:byte_size]
+        data = data[byte_size:]
+        response = pickle.loads(response)
+
+        return response
 
     def send_file(self, src: str):
         if os.path.isfile(src):
@@ -50,8 +70,8 @@ class Anark:
             self.sock.recv(1)
             with open(src, 'rb') as file:
                 while True:
-                    response = file.read(self.chunk)
-                    self.send_data(response)
+                    data = file.read(self.chunk)
+                    self.send_data(data)
 
                     state = self.sock.recv(1).decode('utf-8')
                     if state == "1":
@@ -60,6 +80,25 @@ class Anark:
 
         else:
             self.sock.send("0-0".encode('utf-8'))
+
+    def recv_file(self, dst: str):
+        with open(dst, 'wb') as file:
+            self.sock.send(b"0")
+
+            while True:
+                try:
+                    response = self.recv_data()
+                    file.write(response)
+
+                    if len(response) < self.chunk:
+                        self.sock.send(b"1")
+                        break
+                    else:
+                        self.sock.send(b"0")
+
+                except:
+                    break
+        file.close()
 
     def shell(self):
         user = getpass.getuser()
@@ -96,6 +135,16 @@ class Anark:
                 match = re.match(r'^get\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request)
                 src = match.group(1).lstrip('"').rstrip('"')
                 self.send_file(src)
+
+            elif re.match(r'^put\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request):
+                match = re.match(r'^put\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request)
+
+                if match.groups()[1] is None:
+                    dst = match.group(1).lstrip('"').rstrip('"')
+                else:
+                    dst = match.group(2).lstrip('"').rstrip('"')
+
+                self.recv_file(dst)
 
             else:
                 out = Popen(request, shell=PIPE, stdin=PIPE, stdout=PIPE,

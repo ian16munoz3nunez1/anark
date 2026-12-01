@@ -4,6 +4,7 @@ import struct
 import re
 import platform
 import os
+import math
 
 
 class Anark:
@@ -76,6 +77,11 @@ class Anark:
 
         return response
 
+    def send_data(self, data: str):
+        data = pickle.dumps(data)
+        data = struct.pack('Q', len(data)) + data
+        self.conn.sendall(data)
+
     def recv_file(self, dst: str):
         size, packages = map(int, self.conn.recv(self.chunk).decode('utf-8').split('-'))
 
@@ -104,6 +110,35 @@ class Anark:
 
                 except:
                     break
+        file.close()
+
+    def send_file(self, src: str):
+        if os.path.isfile(src):
+            size = os.path.getsize(src)
+            packages = math.ceil(size/self.chunk)
+
+            if size == 0:
+                return
+            print(f"Estimated packages: {packages}")
+
+            with open(src, 'rb') as file:
+                self.conn.recv(1)
+                i = 1
+
+                while True:
+                    data = file.read(self.chunk)
+                    self.send_data(data)
+                    print(f"Package sent: {i}", end='\r')
+
+                    state = self.conn.recv(1).decode('utf-8')
+                    if state == "1":
+                        break
+
+                    i += 1
+            file.close()
+
+        else:
+            print(f"File \"{src}\" not found")
 
     def shell(self):
         user, directory = self.conn.recv(self.chunk).decode('utf-8').split('-')
@@ -147,6 +182,13 @@ class Anark:
 
                 self.conn.send(request.encode('utf-8'))
                 self.recv_file(dst)
+
+            elif re.match(r'^put\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request):
+                match = re.match(r'^put\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request)
+
+                src = match.group(1).lstrip('"').rstrip('"')
+                self.conn.send(request.encode('utf-8'))
+                self.send_file(src)
 
             else:
                 try:
