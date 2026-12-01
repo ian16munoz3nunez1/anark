@@ -184,6 +184,33 @@ class Anark:
                 break
         cv.destroyAllWindows()
 
+    def mget(self, dst: str):
+        status = int(self.conn.recv(1).decode('utf-8'))
+
+        if status != 0:
+            return
+
+        os.mkdir(dst)
+        files = []
+        while True:
+            try:
+                file = self.conn.recv(1024).decode('utf-8')
+                if file == "0":
+                    break
+                files.append(os.path.join(dst, file))
+
+                self.conn.send(b"0")
+
+            except Exception:
+                self.conn.send(b"1")
+                return
+
+        self.conn.send(b"0")
+
+        for file in files:
+            self.recv_file(file)
+            print(file)
+
     def shell(self):
         user, directory = self.conn.recv(self.chunk).decode('utf-8').split('-')
 
@@ -226,6 +253,17 @@ class Anark:
 
                 self.conn.send(request.encode('utf-8'))
                 self.recv_file(dst)
+
+            elif re.match(r'^mget\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request):
+                match = re.match(r'mget\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request)
+
+                if match.groups()[1] is None:
+                    dst = match.group(1).lstrip('"').rstrip('"')
+                else:
+                    dst = match.group(2).lstrip('"').rstrip('"')
+
+                self.conn.send(request.encode('utf-8'))
+                self.mget(dst)
 
             elif re.match(r'^put\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request):
                 match = re.match(r'^put\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request)

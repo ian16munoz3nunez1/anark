@@ -4,6 +4,16 @@ TCP multifunction connection program
 
 # Features
 
+## Multiple file transferring
+
+For version v1.5.0 and above the multiple file transfer
+feature is available to transfer a folder from client
+to server using the below command
+
+```
+mget <src> <dst>
+```
+
 ## Image viewing
 
 For version v1.4.0 and above the remote image viewing

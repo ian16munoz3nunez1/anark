@@ -1,3 +1,11 @@
+# [1.5.0] - 2026-11-21
+
+## Added
+
+- `mget` function added to client and server to transfer
+  multiple files through TCP connection using the
+  command like `mget <src> <dst>`
+
 # [1.4.0] - 2026-10-02
 
 ## Added

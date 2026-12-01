@@ -124,6 +124,33 @@ class Anark:
         file.close()
         self.send_data(data)
 
+    def mget(self, src: str):
+        if os.path.isdir(src):
+            self.sock.send(b"0")
+        else:
+            self.sock.send(b"1")
+            return
+
+        files = os.listdir(src)
+
+        for file in files:
+            if os.path.isfile(os.path.abspath(os.path.join(src, file))):
+                self.sock.send(f"{file}".encode('utf-8'))
+
+                status = int(self.sock.recv(1).decode('utf-8'))
+                if status != 0:
+                    return
+        self.sock.send(b"0")
+
+        status = int(self.sock.recv(1).decode('utf-8'))
+        if status != 0:
+            return
+
+        for file in files:
+            abs_file = os.path.abspath(os.path.join(src, file))
+            if os.path.isfile(abs_file):
+                self.send_file(abs_file)
+
     def shell(self):
         user = getpass.getuser()
         directory = os.getcwd()
@@ -159,6 +186,12 @@ class Anark:
                 match = re.match(r'^get\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request)
                 src = match.group(1).lstrip('"').rstrip('"')
                 self.send_file(src)
+
+            elif re.match(r'^mget\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request):
+                match = re.match(r'mget\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request)
+
+                src = match.group(1)
+                self.mget(src)
 
             elif re.match(r'^put\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request):
                 match = re.match(r'^put\s+("[^"]+"|\S+)(?:\s+("[^"]+"|\S+))?\s*$', request)
