@@ -7,6 +7,9 @@ import re
 import os
 import getpass
 import math
+import platform
+
+current_os = platform.system().lower()
 
 
 class Anark:
@@ -210,7 +213,11 @@ class Anark:
                 out = Popen(request, shell=PIPE, stdin=PIPE, stdout=PIPE,
                             stderr=PIPE)
                 stdout = out.stdout.read() + out.stderr.read()
-                stdout = stdout.decode('utf-8')
+
+                if current_os == "linux":
+                    stdout = stdout.decode('utf-8')
+                if current_os == "windows":
+                    stdout = stdout.decode('cp850')
 
                 if len(stdout) == 0:
                     self.sock.send(b"1")

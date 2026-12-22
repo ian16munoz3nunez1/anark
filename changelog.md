@@ -1,3 +1,10 @@
+# [1.6.0] - 2026-12-22
+
+## Added
+
+Feature implemented for Windows compatibility
+using the `platform` library
+
 # [1.5.0] - 2026-11-21
 
 ## Added
